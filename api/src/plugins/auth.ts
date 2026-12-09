@@ -7,9 +7,14 @@ declare module 'fastify' {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>
     authenticateInternal: (request: FastifyRequest, reply: FastifyReply) => Promise<void>
   }
+}
 
-  interface FastifyRequest {
-    user?: { sub: string; [key: string]: unknown }
+// @fastify/jwt owns request.user; tell it the shape of our Auth0 tokens instead of
+// redeclaring the property (which conflicts with its own declaration).
+declare module '@fastify/jwt' {
+  interface FastifyJWT {
+    payload: { sub: string; [key: string]: unknown }
+    user: { sub: string; [key: string]: unknown }
   }
 }
 

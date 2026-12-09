@@ -57,4 +57,32 @@ export default [
       'no-var': 'warn',
     },
   },
+  // TypeScript already checks undefined names (the type-check job), and core no-undef
+  // doesn't understand type-only globals like React.FC; typescript-eslint recommends off.
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: { 'no-undef': 'off' },
+  },
+  // The web app runs in the browser.
+  {
+    files: ['app/**/*.{js,jsx,ts,tsx}'],
+    languageOptions: {
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        navigator: 'readonly',
+        localStorage: 'readonly',
+        sessionStorage: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+        URLSearchParams: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        HTMLElement: 'readonly',
+        HTMLInputElement: 'readonly',
+      },
+    },
+  },
 ];

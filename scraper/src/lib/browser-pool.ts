@@ -151,10 +151,11 @@ export class BrowserPool {
     // Try programmatic API first
     const accepted = await page.evaluate(() => {
       try {
-        // @ts-ignore
-        if (window.truste?.eu?.clickListener) { window.truste.eu.clickListener(); return true }
-        // @ts-ignore
-        if (window.truste?.eu?.bindMap?.submitPref) { window.truste.eu.bindMap.submitPref(); return true }
+        // TrustArc's global isn't typed; it only exists on pages that load the banner.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const truste = (window as any).truste
+        if (truste?.eu?.clickListener) { truste.eu.clickListener(); return true }
+        if (truste?.eu?.bindMap?.submitPref) { truste.eu.bindMap.submitPref(); return true }
       } catch { /* ignore */ }
       return false
     })
