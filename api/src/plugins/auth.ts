@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import fp from 'fastify-plugin'
-import fastifyJwt from '@fastify/jwt'
+import fastifyJwt, { type TokenOrHeader } from '@fastify/jwt'
+import buildGetJwks from 'get-jwks'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -24,16 +25,20 @@ const AUTH0_CONFIGURED =
 
 async function authPlugin(fastify: FastifyInstance) {
   if (AUTH0_CONFIGURED) {
+    // @fastify/jwt can't take a JWKS URL; look up Auth0's signing key by the token's kid.
+    // The domain is pinned to our tenant, so tokens claiming another issuer can't pick the key source.
+    const issuer = `https://${process.env.AUTH0_DOMAIN}/`
+    const getJwks = buildGetJwks({ issuersWhitelist: [issuer], providerDiscovery: false })
     await fastify.register(fastifyJwt, {
-      secret: {
-        public: {
-          url: `https://${process.env.AUTH0_DOMAIN}/.well-known/jwks.json`,
-        },
+      secret: async (_request: FastifyRequest, token: TokenOrHeader) => {
+        const { kid, alg } = 'header' in token ? token.header : token
+        return getJwks.getPublicKey({ kid, alg, domain: issuer })
       },
       decode: { complete: true },
       verify: {
-        audience: process.env.AUTH0_AUDIENCE,
-        issuer: `https://${process.env.AUTH0_DOMAIN}/`,
+        // fast-jwt's names; the old audience/issuer keys were silently ignored.
+        allowedAud: process.env.AUTH0_AUDIENCE,
+        allowedIss: issuer,
         algorithms: ['RS256'],
       },
     })
